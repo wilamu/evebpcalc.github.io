@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>EVE Industry — Manufacturing Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet" />
+<style>
+/* ── Reset & Base ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #05080f;
+  --panel: #07111e;
+  --border: #0d2238;
+  --accent: #3a9fd8;
+  --green: #35c97a;
+  --orange: #e88c30;
+  --red: #e04050;
+  --dim: #3a5570;
+  --text: #b8cce0;
+  --text-bright: #c8e0f8;
+  --mono: 'Share Tech Mono', monospace;
+  --sans: 'Exo 2', sans-serif;
+}
+html { font-size: 15px; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: #1a3050; border-radius: 3px; }
+
+/* ── Scanlines overlay ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  background: repeating-linear-gradient(
+    0deg, transparent, transparent 3px,
+    rgba(0,180,255,0.012) 3px, rgba(0,180,255,0.012) 4px
+  );
+}
+
+/* ── Animations ── */
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes pulse { 0%,100% { opacity:0.7 } 50% { opacity:1 } }
+@keyframes glow { 0%,100%{box-shadow:0 0 20px rgba(58,159,216,0.2)} 50%{box-shadow:0 0 40px rgba(58,159,216,0.5)} }
+
+/* ── Header ── */
+header {
+  background: linear-gradient(90deg, #040c18, #081428, #040c18);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.header-logo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.header-logo-hex {
+  font-size: 22px;
+  animation: glow 3s ease-in-out infinite;
+}
+.header-title { font-family: var(--mono); font-size: 18px; letter-spacing: 5px; color: #d0e8ff; }
+.header-subtitle { font-family: var(--mono); font-size: 10px; letter-spacing: 3px; color: var(--dim); }
+.header-meta {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--dim);
+  letter-spacing: 1px;
+  text-align: right;
+  line-height: 1.6;
+}
+.header-meta a { color: var(--accent); text-decoration: none; }
+.header-meta a:hover { text-decoration: underline; }
+
+/* ── Main Layout ── */
+main { padding: 24px; max-width: 1400px; margin: 0 auto; }
+
+/* ── Panel ── */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 18px;
+  margin-bottom: 16px;
+}
+.panel-title {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 3px;
+  color: var(--dim);
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+
+/* ── Search Box ── */
+.search-section { animation: fadeIn 0.4s ease both; }
+.search-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: var(--dim);
+  margin-bottom: 10px;
+}
+.search-wrap { position: relative; }
+#blueprintSearch {
+  width: 100%;
+  background: #04090f;
+  border: 1px solid var(--accent);
+  color: var(--text-bright);
+  padding: 12px 16px;
+  font-family: var(--mono);
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+#blueprintSearch:focus {
+  border-color: #60c8ff;
+  box-shadow: 0 0 20px rgba(58,159,216,0.2);
+}
+#blueprintSearch::placeholder { color: var(--dim); }
+.search-spinner {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px; height: 16px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  display: none;
+}
+.search-spinner.active { display: block; }
+
+/* ── Results List ── */
+#results { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+.result-empty {
+  text-align: center;
+  padding: 32px 0;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--dim);
+  letter-spacing: 1px;
+}
+.result-hint {
+  text-align: center;
+  padding: 48px 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: #1a3050;
+  letter-spacing: 2px;
+}
+
+/* ── Blueprint Card ── */
+.bp-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  transition: border-color 0.15s;
+  animation: fadeIn 0.25s ease both;
+}
+.bp-card.expanded { border-color: var(--accent); }
+.bp-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 13px 18px;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.15s;
+}
+.bp-card-header:hover { background: rgba(58,159,216,0.05); }
+.bp-card.expanded .bp-card-header { background: #091828; }
+.bp-card-name {
+  font-size: 15px;
+  color: #e8f0f8;
+  font-weight: 400;
+}
+.bp-card.expanded .bp-card-name { color: #90d0ff; font-weight: 600; }
+.bp-card-hint {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--dim);
+  letter-spacing: 1px;
+  margin-left: 12px;
+}
+.bp-card-id {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--dim);
+}
+.bp-card-chevron {
+  font-size: 13px;
+  color: var(--dim);
+  margin-left: 10px;
+  transition: transform 0.2s;
+}
+.bp-card.expanded .bp-card-chevron { transform: rotate(180deg); color: var(--accent); }
+
+/* ── Material Panel ── */
+.mat-panel {
+  padding: 16px 18px 18px;
+  background: #040810;
+  border-top: 1px solid var(--border);
+  animation: fadeIn 0.2s ease both;
+}
+
+/* ── Modifiers Bar ── */
+.modifiers-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.mod-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--dim);
+  letter-spacing: 2px;
+  white-space: nowrap;
+}
+.mod-group {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.mod-key {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--dim);
+  white-space: nowrap;
+}
+.mod-select {
+  background: #040d18;
+  border: 1px solid var(--border);
+  color: var(--accent);
+  padding: 4px 10px;
+  font-family: var(--mono);
+  font-size: 11px;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+.mod-select:hover { border-color: var(--accent); }
+.mod-value { font-family: var(--mono); font-size: 11px; }
+.mod-value.green { color: var(--green); }
+.mod-value.accent { color: var(--accent); }
+
+/* ── Mat Header ── */
+.mat-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.mat-title {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: var(--dim);
+}
+.mat-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.runs-label { font-family: var(--mono); font-size: 12px; color: var(--dim); }
+.runs-input {
+  width: 64px;
+  background: #07111e;
+  border: 1px solid var(--border);
+  color: var(--accent);
+  padding: 5px 8px;
+  font-family: var(--mono);
+  font-size: 13px;
+  text-align: center;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.runs-input:focus { border-color: var(--accent); }
+
+/* ── Badge ── */
+.badge {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  padding: 4px 10px;
+  border: 1px solid;
+  white-space: nowrap;
+}
+
+/* ── Materials Grid ── */
+.materials-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+@media (max-width: 640px) { .materials-grid { grid-template-columns: 1fr; } }
+
+.mat-row {
+  padding: 10px 14px;
+  border: 1px solid;
+  transition: border-color 0.2s;
+}
+.mat-row.ok { background: #04160c; border-color: #0a3018; }
+.mat-row.short { background: #160404; border-color: #300a0a; }
+.mat-row-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 6px;
+}
+.mat-name { font-size: 13px; }
+.mat-row.ok .mat-name { color: #b8e8c8; }
+.mat-row.short .mat-name { color: #e8b8b8; font-weight: 500; }
+.mat-qty {
+  font-family: var(--mono);
+  font-size: 12px;
+  white-space: nowrap;
+  margin-left: 8px;
+}
+.mat-row.ok .mat-qty { color: var(--green); }
+.mat-row.short .mat-qty { color: var(--red); }
+.mat-bar-bg { height: 3px; background: #0a1420; border-radius: 2px; overflow: hidden; }
+.mat-bar { height: 100%; border-radius: 2px; transition: width 0.4s ease; }
+.mat-need {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--red);
+  margin-top: 4px;
+}
+
+/* ── Spinner ── */
+.spinner-inline {
+  display: inline-block;
+  width: 14px; height: 14px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+.loading-text {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--dim);
+  letter-spacing: 1px;
+  padding: 20px;
+  text-align: center;
+}
+
+/* ── Prices Section ── */
+.prices-section {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.prices-title {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: var(--dim);
+  margin-bottom: 10px;
+}
+.price-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
+.price-stat { background: #04090f; border: 1px solid var(--border); padding: 10px 12px; }
+.price-stat-label { font-family: var(--mono); font-size: 10px; color: var(--dim); letter-spacing: 1px; margin-bottom: 4px; }
+.price-stat-value { font-family: var(--mono); font-size: 13px; }
+
+/* ── Info Bar ── */
+.info-bar {
+  background: rgba(58,159,216,0.05);
+  border: 1px solid rgba(58,159,216,0.15);
+  padding: 10px 16px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--dim);
+  letter-spacing: 1px;
+  margin-bottom: 16px;
+  line-height: 1.8;
+}
+.info-bar span { color: var(--accent); }
+
+/* ── Footer ── */
+footer {
+  text-align: center;
+  padding: 24px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: #1a3050;
+  letter-spacing: 1px;
+  border-top: 1px solid var(--border);
+  margin-top: 40px;
+}
+
+/* ── Error ── */
+.error-msg {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--red);
+  padding: 12px;
+  background: rgba(224,64,80,0.08);
+  border: 1px solid rgba(224,64,80,0.25);
+  margin-top: 6px;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-logo">
+    <span class="header-logo-hex">⬡</span>
+    <div>
+      <div class="header-title">INDUSTRY</div>
+      <div class="header-subtitle">MANUFACTURING CALCULATOR</div>
+    </div>
+  </div>
+  <div class="header-meta">
+    EVE ONLINE · STATIC TOOL · NO LOGIN REQUIRED<br>
+    DATA: <a href="https://esi.evetech.net" target="_blank">ESI</a> + <a href="https://market.fuzzwork.co.uk" target="_blank">FUZZWORKS JITA</a>
+  </div>
+</header>
+
+<main>
+  <div class="info-bar">
+    Search any EVE blueprint → set <span>ME, structure &amp; rig bonuses</span> → see adjusted material requirements + live Jita prices.
+    No login needed. Data pulled live from ESI &amp; Fuzzworks.
+    &nbsp;|&nbsp; <span>Asset comparison</span>: paste your quantities manually in the "HAVE" column if desired (feature requires EVE SSO — not available in static mode).
+  </div>
+
+  <div class="panel search-section">
+    <div class="panel-title">SEARCH ALL EVE BLUEPRINTS · CLICK ANY RESULT TO EXPAND MATERIALS</div>
+    <div class="search-wrap">
+      <input type="text" id="blueprintSearch" placeholder="Search blueprints… e.g. Rifter, Hobgoblin, Damage Control, Venture" autocomplete="off" spellcheck="false" />
+      <div class="search-spinner" id="searchSpinner"></div>
+    </div>
+    <div id="results">
+      <div class="result-hint">TYPE 2+ CHARACTERS TO SEARCH ALL EVE BLUEPRINTS</div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  EVE INDUSTRY CALCULATOR · STATIC TOOL · NOT AFFILIATED WITH CCP GAMES · EVE ONLINE IS A TRADEMARK OF CCP hf.
+</footer>
+
+<script>
+// ── Constants ────────────────────────────────────────────────────────────────
+const ESI = 'https://esi.evetech.net/latest';
+const FUZZWORKS_SEARCH = 'https://www.fuzzwork.co.uk/api/typeid.php';
+const FUZZWORKS_MATS   = 'https://www.fuzzwork.co.uk/blueprint/api/blueprint.php';
+const FUZZWORKS_PRICES = 'https://market.fuzzwork.co.uk/aggregates/';
+const JITA_STATION = 60003760;
+
+// ME reduction rigs
+const RIG_OPTIONS = [
+  { label: 'None',                       me: 0 },
+  { label: 'T1 — Highsec (2.0%)',        me: 0.020 },
+  { label: 'T1 — Lowsec (3.8%)',         me: 0.038 },
+  { label: 'T1 — Null/WH (4.2%)',        me: 0.042 },
+  { label: 'T2 — Highsec (2.4%)',        me: 0.024 },
+  { label: 'T2 — Lowsec (4.56%)',        me: 0.0456 },
+  { label: 'T2 — Null/WH (5.04%)',       me: 0.0504 },
+];
+
+// ── State ────────────────────────────────────────────────────────────────────
+let searchTimer = null;
+let expandedCards = {}; // typeId -> { runs, bpME, rigIdx, structBonus, materials, prices, matNames }
+const nameCache = {};
+const matCache  = {};
+const priceCache = {};
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+function formatISK(v) {
+  if (v == null || isNaN(v)) return '—';
+  const a = Math.abs(v);
+  const s = v < 0 ? '-' : '';
+  if (a >= 1e9) return s + (a/1e9).toFixed(2) + ' B ISK';
+  if (a >= 1e6) return s + (a/1e6).toFixed(2) + ' M ISK';
+  if (a >= 1e3) return s + (a/1e3).toFixed(1) + ' K ISK';
+  return s + a.toLocaleString(undefined, {maximumFractionDigits:0}) + ' ISK';
+}
+
+function calcMat(baseQty, runs, bpME, structBonus, rigBonus) {
+  const f = (1 - bpME/100) * (1 - structBonus) * (1 - rigBonus);
+  const perRun = Math.round(baseQty * f * 100) / 100;
+  return Math.max(runs, Math.ceil(perRun * runs));
+}
+
+function badgeHTML(label, color) {
+  return `<span class="badge" style="color:${color};border-color:${color}40;background:${color}18;">${label}</span>`;
+}
+
+// ── API calls ────────────────────────────────────────────────────────────────
+async function searchBlueprints(q) {
+  const term = q.toLowerCase().includes('blueprint') ? q : q + ' Blueprint';
+  // Try ESI search (works without CORS issues from browser)
+  try {
+    const r = await fetch(`${ESI}/search/?categories=inventory_type&search=${encodeURIComponent(term)}&strict=false&datasource=tranquility&language=en`);
+    if (!r.ok) throw new Error('ESI search failed');
+    const data = await r.json();
+    const ids = (data.inventory_type || []).slice(0, 40);
+    if (ids.length === 0) return [];
+
+    // Resolve names
+    const nameRes = await fetch(`${ESI}/universe/names/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(ids),
+    });
+    const names = await nameRes.json();
+    return names
+      .filter(n => n.name.toLowerCase().includes('blueprint'))
+      .map(n => ({ type_id: n.id, name: n.name }))
+      .slice(0, 30);
+  } catch (e) {
+    console.error('Search failed:', e);
+    return [];
+  }
+}
+
+async function fetchMaterials(typeId) {
+  if (matCache[typeId]) return matCache[typeId];
+  const r = await fetch(`${FUZZWORKS_MATS}?typeid=${typeId}`);
+  if (!r.ok) throw new Error('Fuzzworks blueprint API error');
+  const raw = await r.json();
+
+  let mats = null;
+  const actMats = raw?.blueprintDetails?.activityMaterials;
+  if (actMats?.['1']?.length) {
+    mats = actMats['1'].map(m => ({ typeID: m.typeid ?? m.materialTypeID ?? m.typeID, quantity: m.quantity }));
+  } else if (raw?.activityMaterials?.['1']?.length) {
+    mats = raw.activityMaterials['1'].map(m => ({ typeID: m.typeid ?? m.materialTypeID ?? m.typeID, quantity: m.quantity }));
+  } else if (raw?.activities?.manufacturing?.materials?.length) {
+    mats = raw.activities.manufacturing.materials.map(m => ({ typeID: m.typeID ?? m.materialTypeID, quantity: m.quantity }));
+  }
+
+  if (!mats || mats.length === 0) throw new Error('No manufacturing materials found for this blueprint');
+  mats = mats.filter(m => m.typeID && m.quantity > 0);
+  matCache[typeId] = mats;
+  return mats;
+}
+
+async function resolveNames(typeIds) {
+  const needed = typeIds.filter(id => !nameCache[id]);
+  if (needed.length > 0) {
+    try {
+      const r = await fetch(`${ESI}/universe/names/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(needed),
+      });
+      const data = await r.json();
+      for (const n of (data || [])) nameCache[n.id] = n.name;
+    } catch {}
+  }
+  return typeIds.map(id => nameCache[id] || `Type ${id}`);
+}
+
+async function fetchPrices(typeIds) {
+  const needed = typeIds.filter(id => !priceCache[id]);
+  if (needed.length > 0) {
+    for (let i = 0; i < needed.length; i += 100) {
+      const chunk = needed.slice(i, i + 100);
+      try {
+        const r = await fetch(`${FUZZWORKS_PRICES}?station=${JITA_STATION}&types=${chunk.join(',')}`);
+        if (!r.ok) continue;
+        const data = await r.json();
+        for (const [id, d] of Object.entries(data)) {
+          priceCache[parseInt(id)] = {
+            buy: parseFloat(d.buy?.max || 0),
+            sell: parseFloat(d.sell?.min || 0),
+          };
+        }
+      } catch {}
+    }
+  }
+  const result = {};
+  for (const id of typeIds) result[id] = priceCache[id] || { buy: 0, sell: 0 };
+  return result;
+}
+
+// ── Render Functions ─────────────────────────────────────────────────────────
+function renderResults(bps) {
+  const container = document.getElementById('results');
+  if (bps.length === 0) {
+    container.innerHTML = '<div class="result-empty">NO BLUEPRINTS FOUND — TRY A DIFFERENT SEARCH TERM</div>';
+    return;
+  }
+  container.innerHTML = '';
+  bps.forEach((bp, i) => {
+    const card = document.createElement('div');
+    card.className = 'bp-card';
+    card.dataset.typeId = bp.type_id;
+    card.style.animationDelay = (i * 0.04) + 's';
+    card.innerHTML = `
+      <div class="bp-card-header" onclick="toggleCard(${bp.type_id}, '${escapeAttr(bp.name)}')">
+        <div style="display:flex;align-items:center;gap:0">
+          <span class="bp-card-name">${escapeHTML(bp.name)}</span>
+          <span class="bp-card-hint">▼ MATERIALS</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px">
+          <span class="bp-card-id">ID: ${bp.type_id}</span>
+          <span class="bp-card-chevron">▼</span>
+        </div>
+      </div>
+      <div class="mat-panel" id="mat-${bp.type_id}" style="display:none;"></div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function escapeHTML(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function escapeAttr(s) { return String(s).replace(/'/g,"\\'"); }
+
+async function toggleCard(typeId, bpName) {
+  const card = document.querySelector(`.bp-card[data-type-id="${typeId}"]`);
+  const panel = document.getElementById('mat-' + typeId);
+  if (!card || !panel) return;
+
+  const isOpen = panel.style.display !== 'none';
+  if (isOpen) {
+    panel.style.display = 'none';
+    card.classList.remove('expanded');
+    return;
+  }
+
+  card.classList.add('expanded');
+  panel.style.display = 'block';
+  panel.innerHTML = '<div class="loading-text"><span class="spinner-inline"></span>LOADING MATERIAL DATA…</div>';
+
+  try {
+    const mats = await fetchMaterials(typeId);
+    const matTypeIds = mats.map(m => m.typeID);
+    await resolveNames(matTypeIds);
+    const prices = await fetchPrices(matTypeIds);
+
+    // Store state for this card
+    if (!expandedCards[typeId]) {
+      expandedCards[typeId] = { runs: 1, bpME: 0, rigIdx: 0, structBonus: 0 };
+    }
+
+    renderMaterialPanel(panel, typeId, bpName, mats, prices);
+  } catch (e) {
+    panel.innerHTML = `<div class="error-msg">⚠ Could not load material data: ${escapeHTML(e.message)}</div>`;
+  }
+}
+
+function renderMaterialPanel(panel, typeId, bpName, mats, prices) {
+  const s = expandedCards[typeId];
+  const rigME = RIG_OPTIONS[s.rigIdx]?.me || 0;
+
+  // Calculate adjusted quantities
+  const adjusted = mats.map(m => {
+    const needed = calcMat(m.quantity, s.runs, s.bpME, s.structBonus, rigME);
+    return {
+      typeID: m.typeID,
+      name: nameCache[m.typeID] || `Type ${m.typeID}`,
+      baseQty: m.quantity,
+      needed,
+      price: prices[m.typeID] || { buy: 0, sell: 0 },
+    };
+  });
+
+  // Cost calculations
+  const totalBuyCost = adjusted.reduce((sum, m) => sum + m.price.buy * m.needed, 0);
+  const totalSellCost = adjusted.reduce((sum, m) => sum + m.price.sell * m.needed, 0);
+  const totalReduction = (1 - (1 - s.bpME/100) * (1 - s.structBonus) * (1 - rigME)) * 100;
+
+  // Rig options HTML
+  const rigOpts = RIG_OPTIONS.map((r, i) =>
+    `<option value="${i}" ${i === s.rigIdx ? 'selected' : ''}>${escapeHTML(r.label)}</option>`
+  ).join('');
+
+  // Materials grid HTML
+  const matsHTML = adjusted.map(m => {
+    const pct = Math.min(100, (1 / 1) * 100); // no asset data in static mode — just show 0
+    const barColor = '#3a5570'; // dim, since we don't have asset data
+    const needStr = m.needed.toLocaleString();
+    const basePriceStr = m.price.sell > 0 ? formatISK(m.price.sell) + '/unit' : 'No price';
+    const totalStr = m.price.sell > 0 ? formatISK(m.price.sell * m.needed) : '';
+
+    return `
+      <div class="mat-row" style="background:#0a1828;border-color:#0d2238;">
+        <div class="mat-row-top">
+          <span class="mat-name" style="color:#b8d0e8">${escapeHTML(m.name)}</span>
+          <span class="mat-qty" style="color:var(--accent)">×${needStr}</span>
+        </div>
+        <div class="mat-bar-bg">
+          <div class="mat-bar" style="width:100%;background:linear-gradient(90deg,var(--accent),#60c0ff);opacity:0.4;"></div>
+        </div>
+        <div style="margin-top:5px;font-family:var(--mono);font-size:10px;color:var(--dim);display:flex;justify-content:space-between;">
+          <span>${basePriceStr}</span>
+          <span style="color:${m.price.sell > 0 ? '#35c97a' : 'var(--dim)'};">${totalStr}</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  panel.innerHTML = `
+    <div class="modifiers-bar">
+      <span class="mod-label">MODIFIERS</span>
+
+      <div class="mod-group">
+        <span class="mod-key">BP ME:</span>
+        <select class="mod-select" onchange="updateCard(${typeId},'bpME',parseInt(this.value))">
+          ${[0,1,2,3,4,5,6,7,8,9,10].map(v=>`<option value="${v}" ${v===s.bpME?'selected':''}>${v}%</option>`).join('')}
+        </select>
+      </div>
+
+      <div class="mod-group">
+        <span class="mod-key">STRUCTURE:</span>
+        <select class="mod-select" onchange="updateCard(${typeId},'structBonus',parseFloat(this.value))">
+          <option value="0" ${s.structBonus===0?'selected':''}>NPC Station (0%)</option>
+          <option value="0.01" ${s.structBonus===0.01?'selected':''}>Engineering Complex (-1%)</option>
+        </select>
+      </div>
+
+      <div class="mod-group">
+        <span class="mod-key">RIG:</span>
+        <select class="mod-select" onchange="updateCard(${typeId},'rigIdx',parseInt(this.value))">
+          ${rigOpts}
+        </select>
+      </div>
+
+      <div class="mod-group">
+        <span class="mod-key">TOTAL:</span>
+        <span class="mod-value green">-${totalReduction.toFixed(2)}%</span>
+      </div>
+    </div>
+
+    <div class="mat-header">
+      <span class="mat-title">MATERIAL REQUIREMENTS · JITA SELL PRICES</span>
+      <div class="mat-controls">
+        <span class="runs-label">RUNS:</span>
+        <input type="number" class="runs-input" min="1" value="${s.runs}"
+          onchange="updateCard(${typeId},'runs',Math.max(1,parseInt(this.value)||1))"
+          oninput="updateCard(${typeId},'runs',Math.max(1,parseInt(this.value)||1))" />
+      </div>
+    </div>
+
+    <div class="materials-grid" id="mat-grid-${typeId}">
+      ${matsHTML}
+    </div>
+
+    <div class="prices-section">
+      <div class="prices-title">ESTIMATED COST (JITA SELL)</div>
+      <div class="price-grid">
+        <div class="price-stat">
+          <div class="price-stat-label">MATERIALS (SELL)</div>
+          <div class="price-stat-value" style="color:var(--red);">${formatISK(totalSellCost)}</div>
+        </div>
+        <div class="price-stat">
+          <div class="price-stat-label">MATERIALS (BUY)</div>
+          <div class="price-stat-value" style="color:var(--orange);">${formatISK(totalBuyCost)}</div>
+        </div>
+        <div class="price-stat">
+          <div class="price-stat-label">PER RUN (SELL)</div>
+          <div class="price-stat-value" style="color:var(--dim);">${s.runs > 1 ? formatISK(totalSellCost / s.runs) : '—'}</div>
+        </div>
+      </div>
+      <div style="font-family:var(--mono);font-size:10px;color:var(--dim);margin-top:8px;letter-spacing:1px;">
+        ★ PRICES SOURCED FROM JITA IV MOON 4 — CALDARI NAVY ASSEMBLY PLANT · UPDATED HOURLY
+      </div>
+    </div>
+  `;
+
+  // Store mats/prices on card for updates
+  panel._mats = mats;
+  panel._prices = prices;
+}
+
+function updateCard(typeId, key, value) {
+  if (!expandedCards[typeId]) return;
+  expandedCards[typeId][key] = value;
+  const card = document.querySelector(`.bp-card[data-type-id="${typeId}"]`);
+  const panel = document.getElementById('mat-' + typeId);
+  if (!panel || !panel._mats) return;
+  const bpName = card?.querySelector('.bp-card-name')?.textContent || '';
+  renderMaterialPanel(panel, typeId, bpName, panel._mats, panel._prices);
+  // Re-attach data after re-render
+  const newPanel = document.getElementById('mat-' + typeId);
+  if (newPanel) { newPanel._mats = panel._mats; newPanel._prices = panel._prices; }
+}
+
+// ── Search Input Handler ─────────────────────────────────────────────────────
+document.getElementById('blueprintSearch').addEventListener('input', function() {
+  const q = this.value.trim();
+  clearTimeout(searchTimer);
+
+  if (q.length < 2) {
+    document.getElementById('results').innerHTML = '<div class="result-hint">TYPE 2+ CHARACTERS TO SEARCH ALL EVE BLUEPRINTS</div>';
+    document.getElementById('searchSpinner').classList.remove('active');
+    expandedCards = {};
+    return;
+  }
+
+  document.getElementById('searchSpinner').classList.add('active');
+  expandedCards = {};
+
+  searchTimer = setTimeout(async () => {
+    try {
+      const bps = await searchBlueprints(q);
+      renderResults(bps);
+    } catch (e) {
+      document.getElementById('results').innerHTML = `<div class="error-msg">Search failed: ${escapeHTML(e.message)}</div>`;
+    } finally {
+      document.getElementById('searchSpinner').classList.remove('active');
+    }
+  }, 400);
+});
+
+// Focus search on load
+document.getElementById('blueprintSearch').focus();
+</script>
+</body>
+</html>
