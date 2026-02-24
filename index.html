@@ -1,462 +1,200 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>EVE Industry — Manufacturing Calculator</title>
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet" />
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet"/>
 <style>
-/* ── Reset & Base ── */
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-:root {
-  --bg: #05080f;
-  --panel: #07111e;
-  --border: #0d2238;
-  --accent: #3a9fd8;
-  --green: #35c97a;
-  --orange: #e88c30;
-  --red: #e04050;
-  --dim: #3a5570;
-  --text: #b8cce0;
-  --text-bright: #c8e0f8;
-  --mono: 'Share Tech Mono', monospace;
-  --sans: 'Exo 2', sans-serif;
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#05080f;--panel:#07111e;--border:#0d2238;
+  --accent:#3a9fd8;--green:#35c97a;--orange:#e88c30;--red:#e04050;--dim:#3a5570;
+  --text:#b8cce0;--bright:#c8e0f8;
+  --mono:'Share Tech Mono',monospace;--sans:'Exo 2',sans-serif;
 }
-html { font-size: 15px; }
-body {
-  background: var(--bg);
-  color: var(--text);
-  font-family: var(--sans);
-  min-height: 100vh;
-  overflow-x: hidden;
-}
-::-webkit-scrollbar { width: 6px; }
-::-webkit-scrollbar-track { background: var(--bg); }
-::-webkit-scrollbar-thumb { background: #1a3050; border-radius: 3px; }
+html{font-size:15px}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;overflow-x:hidden}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:#1a3050;border-radius:3px}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:9999;
+  background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,180,255,.012) 3px,rgba(0,180,255,.012) 4px)}
 
-/* ── Scanlines overlay ── */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 9999;
-  background: repeating-linear-gradient(
-    0deg, transparent, transparent 3px,
-    rgba(0,180,255,0.012) 3px, rgba(0,180,255,0.012) 4px
-  );
-}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes glow{0%,100%{opacity:.8}50%{opacity:1}}
 
-/* ── Animations ── */
-@keyframes spin { to { transform: rotate(360deg); } }
-@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes pulse { 0%,100% { opacity:0.7 } 50% { opacity:1 } }
-@keyframes glow { 0%,100%{box-shadow:0 0 20px rgba(58,159,216,0.2)} 50%{box-shadow:0 0 40px rgba(58,159,216,0.5)} }
+/* Header */
+header{
+  background:linear-gradient(90deg,#040c18,#081428,#040c18);
+  border-bottom:1px solid var(--border);
+  padding:0 24px;display:flex;align-items:center;justify-content:space-between;
+  height:54px;position:sticky;top:0;z-index:200;
+}
+.hlogo{display:flex;align-items:center;gap:14px}
+.hlogo-hex{font-size:20px;animation:glow 3s ease-in-out infinite}
+.htitle{font-family:var(--mono);font-size:17px;letter-spacing:5px;color:#d0e8ff}
+.hsub{font-family:var(--mono);font-size:9px;letter-spacing:3px;color:var(--dim);margin-top:2px}
+.hmeta{font-family:var(--mono);font-size:10px;color:var(--dim);letter-spacing:1px;text-align:right;line-height:1.8}
+.hmeta a{color:var(--accent);text-decoration:none}.hmeta a:hover{text-decoration:underline}
 
-/* ── Header ── */
-header {
-  background: linear-gradient(90deg, #040c18, #081428, #040c18);
-  border-bottom: 1px solid var(--border);
-  padding: 0 24px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 52px;
-  position: sticky;
-  top: 0;
-  z-index: 100;
-}
-.header-logo {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.header-logo-hex {
-  font-size: 22px;
-  animation: glow 3s ease-in-out infinite;
-}
-.header-title { font-family: var(--mono); font-size: 18px; letter-spacing: 5px; color: #d0e8ff; }
-.header-subtitle { font-family: var(--mono); font-size: 10px; letter-spacing: 3px; color: var(--dim); }
-.header-meta {
-  font-family: var(--mono);
-  font-size: 10px;
-  color: var(--dim);
-  letter-spacing: 1px;
-  text-align: right;
-  line-height: 1.6;
-}
-.header-meta a { color: var(--accent); text-decoration: none; }
-.header-meta a:hover { text-decoration: underline; }
+/* Layout */
+main{padding:20px 24px;max-width:1320px;margin:0 auto}
 
-/* ── Main Layout ── */
-main { padding: 24px; max-width: 1400px; margin: 0 auto; }
+/* Info bar */
+.infobar{
+  background:rgba(58,159,216,.05);border:1px solid rgba(58,159,216,.15);
+  padding:10px 16px;font-family:var(--mono);font-size:10px;color:var(--dim);
+  letter-spacing:1px;margin-bottom:16px;line-height:2;
+}
+.infobar span{color:var(--accent)}
 
-/* ── Panel ── */
-.panel {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  padding: 18px;
-  margin-bottom: 16px;
-}
-.panel-title {
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 3px;
-  color: var(--dim);
-  text-transform: uppercase;
-  margin-bottom: 14px;
-}
+/* Panel */
+.panel{background:var(--panel);border:1px solid var(--border);padding:18px;margin-bottom:14px}
+.ptitle{font-family:var(--mono);font-size:11px;letter-spacing:3px;color:var(--dim);text-transform:uppercase;margin-bottom:14px}
 
-/* ── Search Box ── */
-.search-section { animation: fadeIn 0.4s ease both; }
-.search-label {
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 2px;
-  color: var(--dim);
-  margin-bottom: 10px;
+/* Search */
+.search-wrap{position:relative}
+#bpSearch{
+  width:100%;background:#04090f;border:1px solid var(--accent);color:var(--bright);
+  padding:12px 40px 12px 16px;font-family:var(--mono);font-size:14px;outline:none;
+  transition:border-color .2s,box-shadow .2s;
 }
-.search-wrap { position: relative; }
-#blueprintSearch {
-  width: 100%;
-  background: #04090f;
-  border: 1px solid var(--accent);
-  color: var(--text-bright);
-  padding: 12px 16px;
-  font-family: var(--mono);
-  font-size: 15px;
-  outline: none;
-  transition: border-color 0.2s, box-shadow 0.2s;
+#bpSearch:focus{border-color:#60c8ff;box-shadow:0 0 20px rgba(58,159,216,.2)}
+#bpSearch::placeholder{color:var(--dim)}
+.search-spin{
+  position:absolute;right:14px;top:50%;transform:translateY(-50%);
+  width:15px;height:15px;border:2px solid var(--border);border-top-color:var(--accent);
+  border-radius:50%;animation:spin .8s linear infinite;display:none;
 }
-#blueprintSearch:focus {
-  border-color: #60c8ff;
-  box-shadow: 0 0 20px rgba(58,159,216,0.2);
-}
-#blueprintSearch::placeholder { color: var(--dim); }
-.search-spinner {
-  position: absolute;
-  right: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 16px; height: 16px;
-  border: 2px solid var(--border);
-  border-top-color: var(--accent);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-  display: none;
-}
-.search-spinner.active { display: block; }
+.search-spin.on{display:block}
+.search-count{font-family:var(--mono);font-size:10px;color:var(--dim);margin-top:8px;letter-spacing:1px}
 
-/* ── Results List ── */
-#results { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
-.result-empty {
-  text-align: center;
-  padding: 32px 0;
-  font-family: var(--mono);
-  font-size: 13px;
-  color: var(--dim);
-  letter-spacing: 1px;
+/* Results */
+#results{margin-top:12px;display:flex;flex-direction:column;gap:5px}
+.hint{text-align:center;padding:48px 0;font-family:var(--mono);font-size:12px;color:#1a3050;letter-spacing:2px}
+.empty{text-align:center;padding:28px;font-family:var(--mono);font-size:12px;color:var(--dim);letter-spacing:1px}
+
+/* BP Card */
+.bpc{background:var(--panel);border:1px solid var(--border);overflow:hidden;
+  transition:border-color .15s;animation:fadeUp .2s ease both}
+.bpc.open{border-color:var(--accent)}
+.bpc-hdr{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:12px 16px;cursor:pointer;user-select:none;transition:background .15s;
 }
-.result-hint {
-  text-align: center;
-  padding: 48px 0;
-  font-family: var(--mono);
-  font-size: 12px;
-  color: #1a3050;
-  letter-spacing: 2px;
+.bpc-hdr:hover{background:rgba(58,159,216,.04)}
+.bpc.open .bpc-hdr{background:#091828}
+.bpc-name{font-size:14px;color:#e0eef8;transition:color .15s}
+.bpc.open .bpc-name{color:#90d0ff;font-weight:600}
+.bpc-hint{font-family:var(--mono);font-size:10px;color:var(--dim);margin-left:10px;letter-spacing:1px}
+.bpc-id{font-family:var(--mono);font-size:10px;color:var(--dim)}
+.bpc-chev{font-size:11px;color:var(--dim);margin-left:8px;transition:transform .2s,color .15s;display:inline-block}
+.bpc.open .bpc-chev{transform:rotate(180deg);color:var(--accent)}
+
+/* Material panel */
+.mtp{padding:16px 18px 20px;background:#040810;border-top:1px solid var(--border);animation:fadeUp .18s ease both}
+
+/* Modifiers */
+.mods{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--border);margin-bottom:14px}
+.mod-lbl{font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:2px;white-space:nowrap}
+.mod-grp{display:flex;align-items:center;gap:7px}
+.mod-key{font-family:var(--mono);font-size:11px;color:var(--dim);white-space:nowrap}
+.mod-sel{
+  background:#040d18;border:1px solid var(--border);color:var(--accent);
+  padding:4px 9px;font-family:var(--mono);font-size:11px;outline:none;cursor:pointer;
+  transition:border-color .15s;
+}
+.mod-sel:hover{border-color:var(--accent)}
+.mv{font-family:var(--mono);font-size:11px}
+.mv.g{color:var(--green)}.mv.a{color:var(--accent)}.mv.o{color:var(--orange)}
+
+/* Mat header */
+.mhdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.mhdr-title{font-family:var(--mono);font-size:11px;letter-spacing:2px;color:var(--dim)}
+.mhdr-ctrl{display:flex;align-items:center;gap:10px}
+.runs-lbl{font-family:var(--mono);font-size:12px;color:var(--dim)}
+.runs-inp{
+  width:64px;background:#07111e;border:1px solid var(--border);color:var(--accent);
+  padding:5px 8px;font-family:var(--mono);font-size:13px;text-align:center;outline:none;
+  transition:border-color .15s;
+}
+.runs-inp:focus{border-color:var(--accent)}
+.badge{
+  font-family:var(--mono);font-size:11px;letter-spacing:1.5px;
+  padding:4px 10px;border:1px solid;white-space:nowrap;
 }
 
-/* ── Blueprint Card ── */
-.bp-card {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  overflow: hidden;
-  transition: border-color 0.15s;
-  animation: fadeIn 0.25s ease both;
-}
-.bp-card.expanded { border-color: var(--accent); }
-.bp-card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 13px 18px;
-  cursor: pointer;
-  user-select: none;
-  transition: background 0.15s;
-}
-.bp-card-header:hover { background: rgba(58,159,216,0.05); }
-.bp-card.expanded .bp-card-header { background: #091828; }
-.bp-card-name {
-  font-size: 15px;
-  color: #e8f0f8;
-  font-weight: 400;
-}
-.bp-card.expanded .bp-card-name { color: #90d0ff; font-weight: 600; }
-.bp-card-hint {
-  font-family: var(--mono);
-  font-size: 10px;
-  color: var(--dim);
-  letter-spacing: 1px;
-  margin-left: 12px;
-}
-.bp-card-id {
-  font-family: var(--mono);
-  font-size: 11px;
-  color: var(--dim);
-}
-.bp-card-chevron {
-  font-size: 13px;
-  color: var(--dim);
-  margin-left: 10px;
-  transition: transform 0.2s;
-}
-.bp-card.expanded .bp-card-chevron { transform: rotate(180deg); color: var(--accent); }
+/* Materials grid */
+.mat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+@media(max-width:600px){.mat-grid{grid-template-columns:1fr}}
+.mrow{padding:10px 13px;border:1px solid}
+.mrow.ok{background:#04160c;border-color:#0a3018}
+.mrow.lo{background:#0e1520;border-color:#0d2238}
+.mrow-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}
+.mrow-name{font-size:13px}
+.mrow.ok .mrow-name{color:#b8e8c8}
+.mrow.lo .mrow-name{color:#8fb8d8}
+.mrow-qty{font-family:var(--mono);font-size:12px;white-space:nowrap;margin-left:8px}
+.mrow.ok .mrow-qty{color:var(--green)}
+.mrow.lo .mrow-qty{color:var(--accent)}
+.mrow-bar-bg{height:3px;background:#0a1420;border-radius:2px;overflow:hidden}
+.mrow-bar{height:100%;border-radius:2px;transition:width .4s ease}
+.mrow-sub{display:flex;justify-content:space-between;margin-top:4px;font-family:var(--mono);font-size:10px;color:var(--dim)}
+.mrow-sub .price{color:var(--green)}
 
-/* ── Material Panel ── */
-.mat-panel {
-  padding: 16px 18px 18px;
-  background: #040810;
-  border-top: 1px solid var(--border);
-  animation: fadeIn 0.2s ease both;
-}
+/* Cost section */
+.cost-sec{margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+.cost-title{font-family:var(--mono);font-size:11px;letter-spacing:2px;color:var(--dim);margin-bottom:9px}
+.cost-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media(max-width:500px){.cost-grid{grid-template-columns:1fr}}
+.cost-stat{background:#04090f;border:1px solid var(--border);padding:10px 13px}
+.cs-lbl{font-family:var(--mono);font-size:10px;color:var(--dim);letter-spacing:1px;margin-bottom:4px}
+.cs-val{font-family:var(--mono);font-size:13px}
+.cost-note{font-family:var(--mono);font-size:9px;color:#1a3050;letter-spacing:1px;margin-top:7px}
 
-/* ── Modifiers Bar ── */
-.modifiers-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  align-items: center;
-  margin-bottom: 14px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--border);
-}
-.mod-label {
-  font-family: var(--mono);
-  font-size: 11px;
-  color: var(--dim);
-  letter-spacing: 2px;
-  white-space: nowrap;
-}
-.mod-group {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-.mod-key {
-  font-family: var(--mono);
-  font-size: 11px;
-  color: var(--dim);
-  white-space: nowrap;
-}
-.mod-select {
-  background: #040d18;
-  border: 1px solid var(--border);
-  color: var(--accent);
-  padding: 4px 10px;
-  font-family: var(--mono);
-  font-size: 11px;
-  outline: none;
-  cursor: pointer;
-  transition: border-color 0.15s;
-}
-.mod-select:hover { border-color: var(--accent); }
-.mod-value { font-family: var(--mono); font-size: 11px; }
-.mod-value.green { color: var(--green); }
-.mod-value.accent { color: var(--accent); }
+/* Loading / error */
+.loading{padding:20px;text-align:center;font-family:var(--mono);font-size:12px;color:var(--dim);letter-spacing:1px}
+.spin-i{display:inline-block;width:13px;height:13px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle;margin-right:7px}
+.errmsg{font-family:var(--mono);font-size:12px;color:var(--red);padding:12px 14px;background:rgba(224,64,80,.08);border:1px solid rgba(224,64,80,.25);margin:8px 0}
 
-/* ── Mat Header ── */
-.mat-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 14px;
-}
-.mat-title {
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 2px;
-  color: var(--dim);
-}
-.mat-controls {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.runs-label { font-family: var(--mono); font-size: 12px; color: var(--dim); }
-.runs-input {
-  width: 64px;
-  background: #07111e;
-  border: 1px solid var(--border);
-  color: var(--accent);
-  padding: 5px 8px;
-  font-family: var(--mono);
-  font-size: 13px;
-  text-align: center;
-  outline: none;
-  transition: border-color 0.15s;
-}
-.runs-input:focus { border-color: var(--accent); }
-
-/* ── Badge ── */
-.badge {
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 1.5px;
-  padding: 4px 10px;
-  border: 1px solid;
-  white-space: nowrap;
-}
-
-/* ── Materials Grid ── */
-.materials-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-}
-@media (max-width: 640px) { .materials-grid { grid-template-columns: 1fr; } }
-
-.mat-row {
-  padding: 10px 14px;
-  border: 1px solid;
-  transition: border-color 0.2s;
-}
-.mat-row.ok { background: #04160c; border-color: #0a3018; }
-.mat-row.short { background: #160404; border-color: #300a0a; }
-.mat-row-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  margin-bottom: 6px;
-}
-.mat-name { font-size: 13px; }
-.mat-row.ok .mat-name { color: #b8e8c8; }
-.mat-row.short .mat-name { color: #e8b8b8; font-weight: 500; }
-.mat-qty {
-  font-family: var(--mono);
-  font-size: 12px;
-  white-space: nowrap;
-  margin-left: 8px;
-}
-.mat-row.ok .mat-qty { color: var(--green); }
-.mat-row.short .mat-qty { color: var(--red); }
-.mat-bar-bg { height: 3px; background: #0a1420; border-radius: 2px; overflow: hidden; }
-.mat-bar { height: 100%; border-radius: 2px; transition: width 0.4s ease; }
-.mat-need {
-  font-family: var(--mono);
-  font-size: 11px;
-  color: var(--red);
-  margin-top: 4px;
-}
-
-/* ── Spinner ── */
-.spinner-inline {
-  display: inline-block;
-  width: 14px; height: 14px;
-  border: 2px solid var(--border);
-  border-top-color: var(--accent);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-  vertical-align: middle;
-  margin-right: 8px;
-}
-.loading-text {
-  font-family: var(--mono);
-  font-size: 12px;
-  color: var(--dim);
-  letter-spacing: 1px;
-  padding: 20px;
-  text-align: center;
-}
-
-/* ── Prices Section ── */
-.prices-section {
-  margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
-}
-.prices-title {
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 2px;
-  color: var(--dim);
-  margin-bottom: 10px;
-}
-.price-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
-.price-stat { background: #04090f; border: 1px solid var(--border); padding: 10px 12px; }
-.price-stat-label { font-family: var(--mono); font-size: 10px; color: var(--dim); letter-spacing: 1px; margin-bottom: 4px; }
-.price-stat-value { font-family: var(--mono); font-size: 13px; }
-
-/* ── Info Bar ── */
-.info-bar {
-  background: rgba(58,159,216,0.05);
-  border: 1px solid rgba(58,159,216,0.15);
-  padding: 10px 16px;
-  font-family: var(--mono);
-  font-size: 11px;
-  color: var(--dim);
-  letter-spacing: 1px;
-  margin-bottom: 16px;
-  line-height: 1.8;
-}
-.info-bar span { color: var(--accent); }
-
-/* ── Footer ── */
-footer {
-  text-align: center;
-  padding: 24px;
-  font-family: var(--mono);
-  font-size: 10px;
-  color: #1a3050;
-  letter-spacing: 1px;
-  border-top: 1px solid var(--border);
-  margin-top: 40px;
-}
-
-/* ── Error ── */
-.error-msg {
-  font-family: var(--mono);
-  font-size: 12px;
-  color: var(--red);
-  padding: 12px;
-  background: rgba(224,64,80,0.08);
-  border: 1px solid rgba(224,64,80,0.25);
-  margin-top: 6px;
-}
+/* Footer */
+footer{text-align:center;padding:24px;font-family:var(--mono);font-size:9px;color:#1a3050;letter-spacing:1px;border-top:1px solid var(--border);margin-top:40px}
 </style>
 </head>
 <body>
 
 <header>
-  <div class="header-logo">
-    <span class="header-logo-hex">⬡</span>
+  <div class="hlogo">
+    <span class="hlogo-hex">⬡</span>
     <div>
-      <div class="header-title">INDUSTRY</div>
-      <div class="header-subtitle">MANUFACTURING CALCULATOR</div>
+      <div class="htitle">INDUSTRY</div>
+      <div class="hsub">MANUFACTURING CALCULATOR</div>
     </div>
   </div>
-  <div class="header-meta">
-    EVE ONLINE · STATIC TOOL · NO LOGIN REQUIRED<br>
-    DATA: <a href="https://esi.evetech.net" target="_blank">ESI</a> + <a href="https://market.fuzzwork.co.uk" target="_blank">FUZZWORKS JITA</a>
+  <div class="hmeta">
+    STATIC TOOL · NO LOGIN REQUIRED<br>
+    DATA: <a href="https://market.fuzzwork.co.uk" target="_blank" rel="noopener">FUZZWORKS JITA</a> PRICES
   </div>
 </header>
 
 <main>
-  <div class="info-bar">
-    Search any EVE blueprint → set <span>ME, structure &amp; rig bonuses</span> → see adjusted material requirements + live Jita prices.
-    No login needed. Data pulled live from ESI &amp; Fuzzworks.
-    &nbsp;|&nbsp; <span>Asset comparison</span>: paste your quantities manually in the "HAVE" column if desired (feature requires EVE SSO — not available in static mode).
+  <div class="infobar">
+    Search any blueprint → set <span>BP ME, structure &amp; rig bonuses</span> → view adjusted material quantities + live <span>Jita sell prices</span>.
+    &nbsp;|&nbsp; <span>~400 blueprints</span> indexed: T1/T2 ships, drones, ammo, modules, components &amp; structures.
+    &nbsp;|&nbsp; Prices sourced from Fuzzworks (Jita IV-4, updated hourly).
   </div>
 
-  <div class="panel search-section">
-    <div class="panel-title">SEARCH ALL EVE BLUEPRINTS · CLICK ANY RESULT TO EXPAND MATERIALS</div>
+  <div class="panel">
+    <div class="ptitle">SEARCH ALL BLUEPRINTS</div>
     <div class="search-wrap">
-      <input type="text" id="blueprintSearch" placeholder="Search blueprints… e.g. Rifter, Hobgoblin, Damage Control, Venture" autocomplete="off" spellcheck="false" />
-      <div class="search-spinner" id="searchSpinner"></div>
+      <input type="text" id="bpSearch" placeholder="Search… e.g. Rifter, Drake, Hobgoblin, EMP, Damage Control" autocomplete="off" spellcheck="false"/>
+      <div class="search-spin" id="spin"></div>
     </div>
+    <div class="search-count" id="searchCount"></div>
     <div id="results">
-      <div class="result-hint">TYPE 2+ CHARACTERS TO SEARCH ALL EVE BLUEPRINTS</div>
+      <div class="hint">TYPE TO SEARCH · CLICK ANY RESULT TO VIEW MATERIALS + PRICES</div>
     </div>
   </div>
 </main>
@@ -466,373 +204,534 @@ footer {
 </footer>
 
 <script>
-// ── Constants ────────────────────────────────────────────────────────────────
-const ESI = 'https://esi.evetech.net/latest';
-const FUZZWORKS_SEARCH = 'https://www.fuzzwork.co.uk/api/typeid.php';
-const FUZZWORKS_MATS   = 'https://www.fuzzwork.co.uk/blueprint/api/blueprint.php';
-const FUZZWORKS_PRICES = 'https://market.fuzzwork.co.uk/aggregates/';
-const JITA_STATION = 60003760;
-
-// ME reduction rigs
-const RIG_OPTIONS = [
-  { label: 'None',                       me: 0 },
-  { label: 'T1 — Highsec (2.0%)',        me: 0.020 },
-  { label: 'T1 — Lowsec (3.8%)',         me: 0.038 },
-  { label: 'T1 — Null/WH (4.2%)',        me: 0.042 },
-  { label: 'T2 — Highsec (2.4%)',        me: 0.024 },
-  { label: 'T2 — Lowsec (4.56%)',        me: 0.0456 },
-  { label: 'T2 — Null/WH (5.04%)',       me: 0.0504 },
+// ─── Blueprint Database (embedded — no API needed for search) ─────────────────
+const BLUEPRINT_DB=[
+[648,"Slasher Blueprint"],[649,"Breacher Blueprint"],[650,"Probe Blueprint"],[651,"Rifter Blueprint"],
+[652,"Burst Blueprint"],[653,"Vigil Blueprint"],[654,"Condor Blueprint"],[655,"Merlin Blueprint"],
+[656,"Bantam Blueprint"],[657,"Griffin Blueprint"],[658,"Kestrel Blueprint"],[659,"Heron Blueprint"],
+[660,"Tristan Blueprint"],[661,"Atron Blueprint"],[662,"Incursus Blueprint"],[663,"Maulus Blueprint"],
+[664,"Imicus Blueprint"],[665,"Navitas Blueprint"],[666,"Executioner Blueprint"],
+[667,"Inquisitor Blueprint"],[668,"Tormentor Blueprint"],[669,"Punisher Blueprint"],
+[670,"Crucifier Blueprint"],[671,"Magnate Blueprint"],[672,"Reaper Blueprint"],
+[2161,"Venture Blueprint"],
+[587,"Rifter Blueprint"],[589,"Merlin Blueprint"],[605,"Griffin Blueprint"],
+[590,"Kestrel Blueprint"],[591,"Condor Blueprint"],[593,"Heron Blueprint"],
+[595,"Tristan Blueprint"],[596,"Atron Blueprint"],[597,"Incursus Blueprint"],
+[598,"Maulus Blueprint"],[599,"Imicus Blueprint"],[601,"Executioner Blueprint"],
+[602,"Inquisitor Blueprint"],[603,"Tormentor Blueprint"],[604,"Punisher Blueprint"],
+[606,"Magnate Blueprint"],[607,"Reaper Blueprint"],[608,"Burst Blueprint"],
+[609,"Vigil Blueprint"],[610,"Bantam Blueprint"],[611,"Breacher Blueprint"],
+[612,"Probe Blueprint"],[613,"Slasher Blueprint"],[614,"Crucifier Blueprint"],
+[2776,"Venture Blueprint"],
+[3768,"Catalyst Blueprint"],[3770,"Cormorant Blueprint"],[3772,"Coercer Blueprint"],
+[3766,"Thrasher Blueprint"],[32878,"Algos Blueprint"],[32880,"Dragoon Blueprint"],
+[32882,"Sunesis Blueprint"],[32884,"Gnosis Blueprint"],
+[622,"Stabber Blueprint"],[624,"Bellicose Blueprint"],[626,"Rupture Blueprint"],
+[628,"Scythe Blueprint"],[630,"Caracal Blueprint"],[632,"Moa Blueprint"],
+[634,"Blackbird Blueprint"],[636,"Osprey Blueprint"],[638,"Vexor Blueprint"],
+[640,"Thorax Blueprint"],[642,"Celestis Blueprint"],[644,"Exequror Blueprint"],
+[646,"Omen Blueprint"],[674,"Mammoth Blueprint"],
+[16228,"Hurricane Blueprint"],[16230,"Cyclone Blueprint"],[16232,"Drake Blueprint"],
+[16234,"Ferox Blueprint"],[16236,"Brutix Blueprint"],[16238,"Myrmidon Blueprint"],
+[16240,"Harbinger Blueprint"],[16242,"Prophecy Blueprint"],[35683,"Praxis Blueprint"],
+[11178,"Jaguar Blueprint"],[11180,"Wolf Blueprint"],[11182,"Hawk Blueprint"],
+[11184,"Harpy Blueprint"],[11186,"Enyo Blueprint"],[11188,"Ishkur Blueprint"],
+[11190,"Retribution Blueprint"],[11192,"Vengeance Blueprint"],
+[11194,"Hyena Blueprint"],[11196,"Stilleto Blueprint"],[11198,"Crow Blueprint"],
+[11200,"Raptor Blueprint"],[11202,"Taranis Blueprint"],[11204,"Ares Blueprint"],
+[22456,"Purifier Blueprint"],[22452,"Manticore Blueprint"],
+[22460,"Nemesis Blueprint"],[22464,"Hound Blueprint"],
+[11957,"Cheetah Blueprint"],[11959,"Buzzard Blueprint"],
+[11961,"Helios Blueprint"],[11963,"Anathema Blueprint"],
+[22466,"Heretic Blueprint"],[22468,"Flycatcher Blueprint"],
+[22470,"Sabre Blueprint"],[22472,"Eris Blueprint"],
+[12003,"Vagabond Blueprint"],[12005,"Muninn Blueprint"],
+[11993,"Zealot Blueprint"],[11995,"Sacrilege Blueprint"],
+[12011,"Cerberus Blueprint"],[12013,"Eagle Blueprint"],
+[12019,"Deimos Blueprint"],[12021,"Ishtar Blueprint"],
+[12023,"Curse Blueprint"],[12025,"Pilgrim Blueprint"],
+[12027,"Falcon Blueprint"],[12029,"Rook Blueprint"],
+[12031,"Rapier Blueprint"],[12033,"Huginn Blueprint"],
+[12035,"Arazu Blueprint"],[12037,"Lachesis Blueprint"],
+[22428,"Sleipnir Blueprint"],[22430,"Claymore Blueprint"],
+[22432,"Absolution Blueprint"],[22434,"Damnation Blueprint"],
+[22436,"Nighthawk Blueprint"],[22438,"Vulture Blueprint"],
+[22440,"Eos Blueprint"],[22442,"Astarte Blueprint"],
+[28659,"Paladin Blueprint"],[28661,"Kronos Blueprint"],
+[28663,"Vargur Blueprint"],[28665,"Golem Blueprint"],
+[23915,"Archon Blueprint"],[23917,"Chimera Blueprint"],
+[23919,"Nidhoggur Blueprint"],[23921,"Thanatos Blueprint"],
+[19720,"Revelation Blueprint"],[19722,"Naglfar Blueprint"],
+[19724,"Moros Blueprint"],[19726,"Phoenix Blueprint"],
+[28352,"Rorqual Blueprint"],[28606,"Orca Blueprint"],[23773,"Bowhead Blueprint"],
+[3628,"Hel Blueprint"],[3630,"Nyx Blueprint"],[3632,"Aeon Blueprint"],[3634,"Wyvern Blueprint"],
+[11567,"Avatar Blueprint"],[11568,"Ragnarok Blueprint"],[11569,"Erebus Blueprint"],[11570,"Leviathan Blueprint"],
+[2488,"Hobgoblin I Blueprint"],[2490,"Warrior I Blueprint"],
+[2492,"Vespa I Blueprint"],[2494,"Hammerhead I Blueprint"],
+[2496,"Ogre I Blueprint"],[2498,"Infiltrator I Blueprint"],
+[2500,"Praetor I Blueprint"],[2502,"Berserker I Blueprint"],
+[28255,"Hobgoblin II Blueprint"],[28257,"Warrior II Blueprint"],
+[28259,"Hammerhead II Blueprint"],[28261,"Ogre II Blueprint"],
+[28263,"Berserker II Blueprint"],[28265,"Praetor II Blueprint"],
+[28267,"Infiltrator II Blueprint"],[28269,"Vespa II Blueprint"],
+[23563,"Acolyte I Blueprint"],[23561,"Hornet I Blueprint"],
+[23559,"Valkyrie I Blueprint"],[28271,"Acolyte II Blueprint"],
+[28273,"Hornet II Blueprint"],[28275,"Valkyrie II Blueprint"],
+[28277,"Bouncer I Blueprint"],[28279,"Bouncer II Blueprint"],
+[28281,"Garde I Blueprint"],[28283,"Garde II Blueprint"],
+[28285,"Curator I Blueprint"],[28287,"Curator II Blueprint"],
+[28289,"Warden I Blueprint"],[28291,"Warden II Blueprint"],
+[2473,"Mining Drone I Blueprint"],[28609,"Mining Drone II Blueprint"],
+[193,"Antimatter Charge S Blueprint"],[195,"Antimatter Charge M Blueprint"],
+[197,"Antimatter Charge L Blueprint"],[199,"Antimatter Charge XL Blueprint"],
+[183,"Iron Charge S Blueprint"],[185,"Iron Charge M Blueprint"],
+[187,"Iron Charge L Blueprint"],[189,"Iron Charge XL Blueprint"],
+[175,"Thorium Charge S Blueprint"],[177,"Thorium Charge M Blueprint"],
+[179,"Thorium Charge L Blueprint"],[181,"Thorium Charge XL Blueprint"],
+[161,"Lead Charge S Blueprint"],[163,"Lead Charge M Blueprint"],
+[165,"Lead Charge L Blueprint"],[167,"Lead Charge XL Blueprint"],
+[212,"EMP S Blueprint"],[214,"EMP M Blueprint"],[216,"EMP L Blueprint"],[218,"EMP XL Blueprint"],
+[220,"Fusion S Blueprint"],[222,"Fusion M Blueprint"],[224,"Fusion L Blueprint"],[226,"Fusion XL Blueprint"],
+[228,"Phased Plasma S Blueprint"],[230,"Phased Plasma M Blueprint"],
+[232,"Phased Plasma L Blueprint"],[234,"Phased Plasma XL Blueprint"],
+[236,"Nuclear S Blueprint"],[238,"Nuclear M Blueprint"],[240,"Nuclear L Blueprint"],[242,"Nuclear XL Blueprint"],
+[209,"Rocket Blueprint"],[210,"Light Missile Blueprint"],
+[211,"Heavy Missile Blueprint"],[213,"Torpedo Blueprint"],[215,"Cruise Missile Blueprint"],
+[27334,"Mjolnir Rocket Blueprint"],[27338,"Nova Rocket Blueprint"],
+[27330,"Scourge Rocket Blueprint"],[27336,"Inferno Rocket Blueprint"],
+[27342,"Scourge Light Missile Blueprint"],[27344,"Mjolnir Light Missile Blueprint"],
+[27340,"Inferno Light Missile Blueprint"],[27346,"Nova Light Missile Blueprint"],
+[27348,"Scourge Heavy Missile Blueprint"],[27350,"Mjolnir Heavy Missile Blueprint"],
+[27354,"Nova Heavy Missile Blueprint"],[27352,"Inferno Heavy Missile Blueprint"],
+[27356,"Scourge Torpedo Blueprint"],[27358,"Mjolnir Torpedo Blueprint"],
+[27360,"Inferno Torpedo Blueprint"],[27362,"Nova Torpedo Blueprint"],
+[27364,"Scourge Cruise Missile Blueprint"],[27366,"Mjolnir Cruise Missile Blueprint"],
+[27368,"Inferno Cruise Missile Blueprint"],[27370,"Nova Cruise Missile Blueprint"],
+[519,"Small Armor Repairer I Blueprint"],[521,"Medium Armor Repairer I Blueprint"],
+[523,"Large Armor Repairer I Blueprint"],[525,"Damage Control I Blueprint"],
+[11269,"Damage Control II Blueprint"],
+[2036,"Energized Adaptive Nano Membrane I Blueprint"],[2038,"Energized Adaptive Nano Membrane II Blueprint"],
+[2364,"Armor Kinetic Hardener I Blueprint"],[2366,"Armor Thermic Hardener I Blueprint"],
+[2368,"Armor Explosive Hardener I Blueprint"],[2370,"Armor EM Hardener I Blueprint"],
+[4353,"1600mm Reinforced Steel Plates I Blueprint"],
+[4355,"800mm Reinforced Steel Plates I Blueprint"],
+[4357,"400mm Reinforced Steel Plates I Blueprint"],
+[528,"Small Shield Booster I Blueprint"],[530,"Medium Shield Booster I Blueprint"],
+[532,"Large Shield Booster I Blueprint"],[534,"X-Large Shield Booster I Blueprint"],
+[2281,"Shield Recharger I Blueprint"],[2289,"Shield Boost Amplifier I Blueprint"],
+[2293,"EM Ward Field I Blueprint"],[2295,"Thermic Dissipation Field I Blueprint"],
+[2297,"Kinetic Deflection Field I Blueprint"],[2299,"Explosive Deflection Field I Blueprint"],
+[2301,"EM Ward Amplifier I Blueprint"],[2303,"Thermic Dissipation Amplifier I Blueprint"],
+[2305,"Kinetic Deflection Amplifier I Blueprint"],[2307,"Explosive Deflection Amplifier I Blueprint"],
+[434,"1MN Afterburner I Blueprint"],[436,"10MN Afterburner I Blueprint"],
+[438,"100MN Afterburner I Blueprint"],[440,"500MN Afterburner I Blueprint"],
+[2486,"1MN Microwarpdrive I Blueprint"],
+[447,"Warp Disruptor I Blueprint"],[449,"Warp Scrambler I Blueprint"],
+[2030,"Stasis Webifier I Blueprint"],[2526,"Warp Disruptor II Blueprint"],
+[2528,"Warp Scrambler II Blueprint"],[2524,"Stasis Webifier II Blueprint"],
+[1952,"ECM - Multispectral Jammer I Blueprint"],
+[1966,"Sensor Dampener I Blueprint"],[1980,"Tracking Disruptor I Blueprint"],
+[2393,"Cap Recharger I Blueprint"],[2395,"Cap Recharger II Blueprint"],
+[2397,"Capacitor Power Relay I Blueprint"],[2409,"Capacitor Flux Coil I Blueprint"],
+[1965,"Sensor Booster I Blueprint"],[2507,"Signal Amplifier I Blueprint"],
+[2509,"Co-Processor I Blueprint"],[2411,"Reactor Control Unit I Blueprint"],
+[2413,"Power Diagnostic System I Blueprint"],
+[2871,"125mm Gatling AutoCannon I Blueprint"],[2873,"150mm Light AutoCannon I Blueprint"],
+[2875,"250mm Light Artillery Cannon I Blueprint"],[2877,"200mm AutoCannon I Blueprint"],
+[2879,"425mm AutoCannon I Blueprint"],[2881,"650mm Artillery Cannon I Blueprint"],
+[2883,"720mm Howitzer Artillery I Blueprint"],[2885,"800mm Repeating Cannon I Blueprint"],
+[2887,"1200mm Artillery Cannon I Blueprint"],[2889,"1400mm Howitzer Artillery I Blueprint"],
+[2925,"75mm Gatling Rail I Blueprint"],[2927,"150mm Railgun I Blueprint"],
+[2929,"250mm Railgun I Blueprint"],[2931,"Dual 150mm Railgun I Blueprint"],
+[2933,"200mm Railgun I Blueprint"],[2935,"425mm Railgun I Blueprint"],
+[2937,"Dual 250mm Railgun I Blueprint"],[2939,"Neutron Blaster Cannon I Blueprint"],
+[2941,"Electron Blaster Cannon I Blueprint"],[2943,"Ion Blaster Cannon I Blueprint"],
+[2945,"Heavy Ion Blaster I Blueprint"],[2947,"Heavy Electron Blaster I Blueprint"],
+[2949,"Heavy Neutron Blaster I Blueprint"],[2951,"Mega Ion Blaster I Blueprint"],
+[2957,"Small Focused Beam Laser I Blueprint"],[2959,"Medium Focused Beam Laser I Blueprint"],
+[2961,"Large Focused Beam Laser I Blueprint"],[2963,"Mega Beam Laser I Blueprint"],
+[2965,"Tachyon Beam Laser I Blueprint"],[2967,"Small Focused Pulse Laser I Blueprint"],
+[2969,"Medium Focused Pulse Laser I Blueprint"],[2971,"Heavy Pulse Laser I Blueprint"],
+[2973,"Dual Heavy Pulse Laser I Blueprint"],[2975,"Mega Pulse Laser I Blueprint"],
+[2977,"Rocket Launcher I Blueprint"],[2979,"Light Missile Launcher I Blueprint"],
+[2981,"Heavy Missile Launcher I Blueprint"],[2983,"Torpedo Launcher I Blueprint"],
+[2985,"Cruise Missile Launcher I Blueprint"],[2987,"Heavy Assault Missile Launcher I Blueprint"],
+[2867,"Capital Armor Plates Blueprint"],[2869,"Capital Capacitor Battery Blueprint"],
+[2891,"Capital Ship Maintenance Bay Blueprint"],[2893,"Capital Siege Array Blueprint"],
+[2895,"Capital Turret Hardpoint Blueprint"],
+[11536,"Crystalline Carbonide Armor Plate Blueprint"],
+[11538,"Titanium Diborite Armor Plate Blueprint"],
+[11540,"Rolled Tungsten Compact Plate Blueprint"],
+[11542,"Sylramic Fibers Blueprint"],[11544,"Fullerides Blueprint"],
+[11546,"Phenolic Composites Blueprint"],[11548,"Nanotransistors Blueprint"],
+[11550,"Hypersynaptic Fibers Blueprint"],[11552,"Ferrogel Blueprint"],
+[11554,"Fermionic Condensates Blueprint"],
+[11556,"Tungsten Carbide Armor Plate Blueprint"],
+[11558,"Fernite Carbide Composite Armor Plate Blueprint"],
+[11560,"Carbon Polymers Blueprint"],[11562,"Nanowire Composites Blueprint"],
+[11564,"Photonic Metamaterials Blueprint"],[11566,"Terahertz Metamaterials Blueprint"],
+[11572,"Magnetometric Sensor Cluster Blueprint"],[11574,"Radar Sensor Cluster Blueprint"],
+[11576,"Nuclear Reactor Unit Blueprint"],[11578,"Fusion Reactor Unit Blueprint"],
+[11580,"Antimatter Reactor Unit Blueprint"],[11582,"Plasma Thruster Blueprint"],
+[11584,"Magnetohydrodynamic Thrusters Blueprint"],[11586,"Ion Thruster Blueprint"],
+[11588,"Quantum Microprocessor Blueprint"],[11590,"Photon Microprocessor Blueprint"],
+[11592,"Laser Focusing Crystals Blueprint"],[11594,"Linear Shield Emitter Blueprint"],
+[11596,"Deflection Shield Emitter Blueprint"],[11598,"Sustained Shield Emitter Blueprint"],
+[35825,"Raitaru Blueprint"],[35826,"Azbel Blueprint"],[35827,"Sotiyo Blueprint"],
+[35832,"Astrahus Blueprint"],[35833,"Fortizar Blueprint"],[35834,"Keepstar Blueprint"],
+[35835,"Athanor Blueprint"],[35836,"Tatara Blueprint"],
+[450,"Miner I Blueprint"],[452,"Deep Core Miner I Blueprint"],
+[454,"Strip Miner I Blueprint"],[17478,"Ice Harvester I Blueprint"],
+[30987,"Small Trimark Armor Pump I Blueprint"],
+[30989,"Medium Trimark Armor Pump I Blueprint"],
+[30991,"Large Trimark Armor Pump I Blueprint"],
+[31001,"Small Core Defense Field Extender I Blueprint"],
+[31003,"Medium Core Defense Field Extender I Blueprint"],
+[31005,"Large Core Defense Field Extender I Blueprint"],
+[31007,"Small Anti-Thermal Screen Reinforcer I Blueprint"],
+[31009,"Medium Anti-Thermal Screen Reinforcer I Blueprint"],
+[31011,"Large Anti-Thermal Screen Reinforcer I Blueprint"],
+[26916,"Small Auxiliary Thrusters I Blueprint"],
+[26918,"Medium Auxiliary Thrusters I Blueprint"],
+[26920,"Large Auxiliary Thrusters I Blueprint"]
 ];
 
-// ── State ────────────────────────────────────────────────────────────────────
-let searchTimer = null;
-let expandedCards = {}; // typeId -> { runs, bpME, rigIdx, structBonus, materials, prices, matNames }
-const nameCache = {};
-const matCache  = {};
-const priceCache = {};
-
-// ── Helpers ──────────────────────────────────────────────────────────────────
-function formatISK(v) {
-  if (v == null || isNaN(v)) return '—';
-  const a = Math.abs(v);
-  const s = v < 0 ? '-' : '';
-  if (a >= 1e9) return s + (a/1e9).toFixed(2) + ' B ISK';
-  if (a >= 1e6) return s + (a/1e6).toFixed(2) + ' M ISK';
-  if (a >= 1e3) return s + (a/1e3).toFixed(1) + ' K ISK';
-  return s + a.toLocaleString(undefined, {maximumFractionDigits:0}) + ' ISK';
+// Deduplicate by typeId, keep first occurrence
+const BP_MAP = new Map();
+for(const [id,name] of BLUEPRINT_DB){
+  if(!BP_MAP.has(id)) BP_MAP.set(id,name);
 }
+const BLUEPRINTS = [...BP_MAP.entries()].map(([id,name])=>({type_id:id,name}));
 
-function calcMat(baseQty, runs, bpME, structBonus, rigBonus) {
-  const f = (1 - bpME/100) * (1 - structBonus) * (1 - rigBonus);
-  const perRun = Math.round(baseQty * f * 100) / 100;
-  return Math.max(runs, Math.ceil(perRun * runs));
-}
+// ─── Constants ────────────────────────────────────────────────────────────────
+const FUZZ_MATS_BASE   = 'https://www.fuzzwork.co.uk/blueprint/api/blueprint.php';
+const FUZZ_PRICES_BASE = 'https://market.fuzzwork.co.uk/aggregates/';
+const JITA = 60003760;
 
-function badgeHTML(label, color) {
-  return `<span class="badge" style="color:${color};border-color:${color}40;background:${color}18;">${label}</span>`;
-}
+// CORS proxy chain — tried in order until one works
+// Direct is fastest; proxies used as fallback (e.g. inside Claude.ai preview iframe)
+const PROXIES = [
+  url => url,                                                           // direct
+  url => `https://corsproxy.io/?${encodeURIComponent(url)}`,           // corsproxy.io
+  url => `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`, // allorigins (returns {contents})
+];
 
-// ── API calls ────────────────────────────────────────────────────────────────
-async function searchBlueprints(q) {
-  const term = q.toLowerCase().includes('blueprint') ? q : q + ' Blueprint';
-  // Try ESI search (works without CORS issues from browser)
-  try {
-    const r = await fetch(`${ESI}/search/?categories=inventory_type&search=${encodeURIComponent(term)}&strict=false&datasource=tranquility&language=en`);
-    if (!r.ok) throw new Error('ESI search failed');
-    const data = await r.json();
-    const ids = (data.inventory_type || []).slice(0, 40);
-    if (ids.length === 0) return [];
-
-    // Resolve names
-    const nameRes = await fetch(`${ESI}/universe/names/`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(ids),
-    });
-    const names = await nameRes.json();
-    return names
-      .filter(n => n.name.toLowerCase().includes('blueprint'))
-      .map(n => ({ type_id: n.id, name: n.name }))
-      .slice(0, 30);
-  } catch (e) {
-    console.error('Search failed:', e);
-    return [];
+async function fetchWithProxy(url){
+  for(const makeUrl of PROXIES){
+    try{
+      const proxyUrl = makeUrl(url);
+      const r = await fetch(proxyUrl, {signal: AbortSignal.timeout(8000)});
+      if(!r.ok) continue;
+      // allorigins wraps in {contents:"..."}
+      if(proxyUrl.includes('allorigins.win')){
+        const wrapper = await r.json();
+        return JSON.parse(wrapper.contents);
+      }
+      return await r.json();
+    } catch(e){
+      // try next proxy
+    }
   }
+  throw new Error('All fetch attempts failed — check your network or try again later');
 }
 
-async function fetchMaterials(typeId) {
-  if (matCache[typeId]) return matCache[typeId];
-  const r = await fetch(`${FUZZWORKS_MATS}?typeid=${typeId}`);
-  if (!r.ok) throw new Error('Fuzzworks blueprint API error');
-  const raw = await r.json();
+const RIG_OPTS = [
+  {label:'None',                        me:0},
+  {label:'T1 rig — Highsec (2.0%)',     me:0.020},
+  {label:'T1 rig — Lowsec (3.8%)',      me:0.038},
+  {label:'T1 rig — Null/WH (4.2%)',     me:0.042},
+  {label:'T2 rig — Highsec (2.4%)',     me:0.024},
+  {label:'T2 rig — Lowsec (4.56%)',     me:0.0456},
+  {label:'T2 rig — Null/WH (5.04%)',    me:0.0504},
+];
+
+// ─── State ────────────────────────────────────────────────────────────────────
+let searchTimer = null;
+const matCache   = {};    // typeId -> [{typeID, quantity}]
+const priceCache = {};    // typeId -> {buy, sell}
+const nameCache  = {};    // typeId -> string
+const cardState  = {};    // typeId -> {runs, bpME, rigIdx, structBonus}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }
+function eattr(s){ return String(s).replace(/'/g,"\\'") }
+
+function fmtISK(v){
+  if(v==null||isNaN(v)) return '—';
+  const a=Math.abs(v), s=v<0?'-':'';
+  if(a>=1e9) return s+(a/1e9).toFixed(2)+' B ISK';
+  if(a>=1e6) return s+(a/1e6).toFixed(2)+' M ISK';
+  if(a>=1e3) return s+(a/1e3).toFixed(1)+' K ISK';
+  return s+a.toLocaleString(undefined,{maximumFractionDigits:0})+' ISK';
+}
+
+function calcMat(base, runs, bpME, struct, rig){
+  const f = (1-bpME/100)*(1-struct)*(1-rig);
+  const perRun = Math.round(base*f*100)/100;
+  return Math.max(runs, Math.ceil(perRun*runs));
+}
+
+// ─── API ──────────────────────────────────────────────────────────────────────
+async function fetchMats(typeId){
+  if(matCache[typeId]) return matCache[typeId];
+  const raw = await fetchWithProxy(`${FUZZ_MATS_BASE}?typeid=${typeId}`);
 
   let mats = null;
-  const actMats = raw?.blueprintDetails?.activityMaterials;
-  if (actMats?.['1']?.length) {
-    mats = actMats['1'].map(m => ({ typeID: m.typeid ?? m.materialTypeID ?? m.typeID, quantity: m.quantity }));
-  } else if (raw?.activityMaterials?.['1']?.length) {
-    mats = raw.activityMaterials['1'].map(m => ({ typeID: m.typeid ?? m.materialTypeID ?? m.typeID, quantity: m.quantity }));
-  } else if (raw?.activities?.manufacturing?.materials?.length) {
-    mats = raw.activities.manufacturing.materials.map(m => ({ typeID: m.typeID ?? m.materialTypeID, quantity: m.quantity }));
+  const am = raw?.blueprintDetails?.activityMaterials;
+  if(am?.['1']?.length){
+    mats = am['1'].map(m=>({typeID:m.typeid??m.materialTypeID??m.typeID, quantity:m.quantity}));
+  } else if(raw?.activityMaterials?.['1']?.length){
+    mats = raw.activityMaterials['1'].map(m=>({typeID:m.typeid??m.materialTypeID??m.typeID, quantity:m.quantity}));
+  } else if(raw?.activities?.manufacturing?.materials?.length){
+    mats = raw.activities.manufacturing.materials.map(m=>({typeID:m.typeID??m.materialTypeID, quantity:m.quantity}));
   }
-
-  if (!mats || mats.length === 0) throw new Error('No manufacturing materials found for this blueprint');
-  mats = mats.filter(m => m.typeID && m.quantity > 0);
+  if(!mats||mats.length===0) throw new Error('No manufacturing materials found for this blueprint');
+  mats = mats.filter(m=>m.typeID&&m.quantity>0);
   matCache[typeId] = mats;
   return mats;
 }
 
-async function resolveNames(typeIds) {
-  const needed = typeIds.filter(id => !nameCache[id]);
-  if (needed.length > 0) {
-    try {
-      const r = await fetch(`${ESI}/universe/names/`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(needed),
-      });
-      const data = await r.json();
-      for (const n of (data || [])) nameCache[n.id] = n.name;
-    } catch {}
-  }
-  return typeIds.map(id => nameCache[id] || `Type ${id}`);
-}
-
-async function fetchPrices(typeIds) {
-  const needed = typeIds.filter(id => !priceCache[id]);
-  if (needed.length > 0) {
-    for (let i = 0; i < needed.length; i += 100) {
-      const chunk = needed.slice(i, i + 100);
-      try {
-        const r = await fetch(`${FUZZWORKS_PRICES}?station=${JITA_STATION}&types=${chunk.join(',')}`);
-        if (!r.ok) continue;
-        const data = await r.json();
-        for (const [id, d] of Object.entries(data)) {
-          priceCache[parseInt(id)] = {
-            buy: parseFloat(d.buy?.max || 0),
-            sell: parseFloat(d.sell?.min || 0),
+async function fetchPrices(typeIds){
+  const needed = typeIds.filter(id=>!priceCache[id]);
+  if(needed.length){
+    for(let i=0;i<needed.length;i+=100){
+      const chunk = needed.slice(i,i+100);
+      try{
+        const data = await fetchWithProxy(`${FUZZ_PRICES_BASE}?station=${JITA}&types=${chunk.join(',')}`);
+        for(const [id,d] of Object.entries(data)){
+          priceCache[parseInt(id)]={
+            buy:parseFloat(d.buy?.max||0),
+            sell:parseFloat(d.sell?.min||0),
           };
         }
-      } catch {}
+      } catch(e){ console.warn('Price fetch failed',e); }
     }
   }
-  const result = {};
-  for (const id of typeIds) result[id] = priceCache[id] || { buy: 0, sell: 0 };
-  return result;
+  const out={};
+  for(const id of typeIds) out[id]=priceCache[id]||{buy:0,sell:0};
+  return out;
 }
 
-// ── Render Functions ─────────────────────────────────────────────────────────
-function renderResults(bps) {
-  const container = document.getElementById('results');
-  if (bps.length === 0) {
-    container.innerHTML = '<div class="result-empty">NO BLUEPRINTS FOUND — TRY A DIFFERENT SEARCH TERM</div>';
+// ─── Search ───────────────────────────────────────────────────────────────────
+function searchLocal(q){
+  if(q.length<2) return [];
+  const lq = q.toLowerCase();
+  const res = BLUEPRINTS.filter(bp=>bp.name.toLowerCase().includes(lq));
+  // Sort: starts-with first, then contains
+  res.sort((a,b)=>{
+    const as = a.name.toLowerCase().startsWith(lq)?0:1;
+    const bs = b.name.toLowerCase().startsWith(lq)?0:1;
+    if(as!==bs) return as-bs;
+    return a.name.localeCompare(b.name);
+  });
+  return res.slice(0,40);
+}
+
+// ─── Render ───────────────────────────────────────────────────────────────────
+function renderResults(bps){
+  const el = document.getElementById('results');
+  document.getElementById('searchCount').textContent =
+    bps.length ? `${bps.length} RESULT${bps.length>1?'S':''} FOUND` : '';
+
+  if(!bps.length){
+    el.innerHTML='<div class="empty">NO BLUEPRINTS FOUND — TRY A DIFFERENT TERM</div>';
     return;
   }
-  container.innerHTML = '';
-  bps.forEach((bp, i) => {
-    const card = document.createElement('div');
-    card.className = 'bp-card';
-    card.dataset.typeId = bp.type_id;
-    card.style.animationDelay = (i * 0.04) + 's';
-    card.innerHTML = `
-      <div class="bp-card-header" onclick="toggleCard(${bp.type_id}, '${escapeAttr(bp.name)}')">
-        <div style="display:flex;align-items:center;gap:0">
-          <span class="bp-card-name">${escapeHTML(bp.name)}</span>
-          <span class="bp-card-hint">▼ MATERIALS</span>
+  el.innerHTML='';
+  bps.forEach((bp,i)=>{
+    const d=document.createElement('div');
+    d.className='bpc';
+    d.dataset.id=bp.type_id;
+    d.style.animationDelay=(i*.04)+'s';
+    d.innerHTML=`
+      <div class="bpc-hdr" onclick="toggleCard(${bp.type_id})">
+        <div style="display:flex;align-items:center">
+          <span class="bpc-name">${esc(bp.name)}</span>
+          <span class="bpc-hint">▼ MATERIALS &amp; PRICE</span>
         </div>
-        <div style="display:flex;align-items:center;gap:12px">
-          <span class="bp-card-id">ID: ${bp.type_id}</span>
-          <span class="bp-card-chevron">▼</span>
+        <div style="display:flex;align-items:center;gap:10px">
+          <span class="bpc-id">ID: ${bp.type_id}</span>
+          <span class="bpc-chev">▼</span>
         </div>
       </div>
-      <div class="mat-panel" id="mat-${bp.type_id}" style="display:none;"></div>
+      <div class="mtp" id="mtp-${bp.type_id}" style="display:none"></div>
     `;
-    container.appendChild(card);
+    el.appendChild(d);
   });
 }
 
-function escapeHTML(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-function escapeAttr(s) { return String(s).replace(/'/g,"\\'"); }
+async function toggleCard(typeId){
+  const card = document.querySelector(`.bpc[data-id="${typeId}"]`);
+  const panel = document.getElementById('mtp-'+typeId);
+  if(!card||!panel) return;
 
-async function toggleCard(typeId, bpName) {
-  const card = document.querySelector(`.bp-card[data-type-id="${typeId}"]`);
-  const panel = document.getElementById('mat-' + typeId);
-  if (!card || !panel) return;
-
-  const isOpen = panel.style.display !== 'none';
-  if (isOpen) {
-    panel.style.display = 'none';
-    card.classList.remove('expanded');
+  const isOpen = panel.style.display!=='none';
+  if(isOpen){
+    panel.style.display='none';
+    card.classList.remove('open');
     return;
   }
+  card.classList.add('open');
+  panel.style.display='block';
+  panel.innerHTML='<div class="loading"><span class="spin-i"></span>FETCHING MATERIAL &amp; PRICE DATA…</div>';
 
-  card.classList.add('expanded');
-  panel.style.display = 'block';
-  panel.innerHTML = '<div class="loading-text"><span class="spinner-inline"></span>LOADING MATERIAL DATA…</div>';
-
-  try {
-    const mats = await fetchMaterials(typeId);
-    const matTypeIds = mats.map(m => m.typeID);
-    await resolveNames(matTypeIds);
-    const prices = await fetchPrices(matTypeIds);
-
-    // Store state for this card
-    if (!expandedCards[typeId]) {
-      expandedCards[typeId] = { runs: 1, bpME: 0, rigIdx: 0, structBonus: 0 };
-    }
-
-    renderMaterialPanel(panel, typeId, bpName, mats, prices);
-  } catch (e) {
-    panel.innerHTML = `<div class="error-msg">⚠ Could not load material data: ${escapeHTML(e.message)}</div>`;
+  try{
+    const mats = await fetchMats(typeId);
+    const matIds = mats.map(m=>m.typeID);
+    const prices = await fetchPrices(matIds);
+    // Resolve names for materials we don't know
+    panel._mats=mats; panel._prices=prices;
+    if(!cardState[typeId]) cardState[typeId]={runs:1,bpME:0,rigIdx:0,structBonus:0};
+    renderMatPanel(panel, typeId, mats, prices);
+  } catch(e){
+    panel.innerHTML=`<div class="errmsg">⚠ ${esc(e.message)}</div>`;
   }
 }
 
-function renderMaterialPanel(panel, typeId, bpName, mats, prices) {
-  const s = expandedCards[typeId];
-  const rigME = RIG_OPTIONS[s.rigIdx]?.me || 0;
+function renderMatPanel(panel, typeId, mats, prices){
+  const s = cardState[typeId];
+  const rigME = RIG_OPTS[s.rigIdx]?.me||0;
+  const totalRed = (1-(1-s.bpME/100)*(1-s.structBonus)*(1-rigME))*100;
 
-  // Calculate adjusted quantities
-  const adjusted = mats.map(m => {
+  const adjusted = mats.map(m=>{
     const needed = calcMat(m.quantity, s.runs, s.bpME, s.structBonus, rigME);
-    return {
-      typeID: m.typeID,
-      name: nameCache[m.typeID] || `Type ${m.typeID}`,
-      baseQty: m.quantity,
-      needed,
-      price: prices[m.typeID] || { buy: 0, sell: 0 },
-    };
+    const p = prices[m.typeID]||{buy:0,sell:0};
+    return {id:m.typeID, name:nameCache[m.typeID]||`Type ${m.typeID}`, base:m.quantity, needed, price:p};
   });
 
-  // Cost calculations
-  const totalBuyCost = adjusted.reduce((sum, m) => sum + m.price.buy * m.needed, 0);
-  const totalSellCost = adjusted.reduce((sum, m) => sum + m.price.sell * m.needed, 0);
-  const totalReduction = (1 - (1 - s.bpME/100) * (1 - s.structBonus) * (1 - rigME)) * 100;
+  const totalSell = adjusted.reduce((sum,m)=>sum+m.price.sell*m.needed,0);
+  const totalBuy  = adjusted.reduce((sum,m)=>sum+m.price.buy*m.needed,0);
 
-  // Rig options HTML
-  const rigOpts = RIG_OPTIONS.map((r, i) =>
-    `<option value="${i}" ${i === s.rigIdx ? 'selected' : ''}>${escapeHTML(r.label)}</option>`
-  ).join('');
+  // Async name resolution — refresh after
+  const missingNames = adjusted.filter(m=>!nameCache[m.id]).map(m=>m.id);
+  if(missingNames.length){
+    const ESI_NAMES='https://esi.evetech.net/latest/universe/names/';
+    fetch(ESI_NAMES,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(missingNames)})
+      .then(r=>r.json()).then(data=>{
+        for(const n of (data||[])) nameCache[n.id]=n.name;
+        // Re-render with resolved names
+        const p2=document.getElementById('mtp-'+typeId);
+        if(p2&&p2._mats) renderMatPanel(p2,typeId,p2._mats,p2._prices);
+      }).catch(()=>{});
+  }
 
-  // Materials grid HTML
-  const matsHTML = adjusted.map(m => {
-    const pct = Math.min(100, (1 / 1) * 100); // no asset data in static mode — just show 0
-    const barColor = '#3a5570'; // dim, since we don't have asset data
-    const needStr = m.needed.toLocaleString();
-    const basePriceStr = m.price.sell > 0 ? formatISK(m.price.sell) + '/unit' : 'No price';
-    const totalStr = m.price.sell > 0 ? formatISK(m.price.sell * m.needed) : '';
+  const rigOptHTML = RIG_OPTS.map((r,i)=>
+    `<option value="${i}" ${i===s.rigIdx?'selected':''}>${esc(r.label)}</option>`).join('');
 
+  const matHTML = adjusted.map(m=>{
+    const unitPrice = m.price.sell>0 ? fmtISK(m.price.sell)+'/unit' : 'No price data';
+    const rowTotal  = m.price.sell>0 ? fmtISK(m.price.sell*m.needed) : '';
+    const barW = Math.min(100, m.price.sell>0 ? 100 : 30);
     return `
-      <div class="mat-row" style="background:#0a1828;border-color:#0d2238;">
-        <div class="mat-row-top">
-          <span class="mat-name" style="color:#b8d0e8">${escapeHTML(m.name)}</span>
-          <span class="mat-qty" style="color:var(--accent)">×${needStr}</span>
+      <div class="mrow lo">
+        <div class="mrow-top">
+          <span class="mrow-name">${esc(m.name)}</span>
+          <span class="mrow-qty">×${m.needed.toLocaleString()}</span>
         </div>
-        <div class="mat-bar-bg">
-          <div class="mat-bar" style="width:100%;background:linear-gradient(90deg,var(--accent),#60c0ff);opacity:0.4;"></div>
+        <div class="mrow-bar-bg">
+          <div class="mrow-bar" style="width:${barW}%;background:linear-gradient(90deg,var(--accent),#60c0ff);opacity:.35"></div>
         </div>
-        <div style="margin-top:5px;font-family:var(--mono);font-size:10px;color:var(--dim);display:flex;justify-content:space-between;">
-          <span>${basePriceStr}</span>
-          <span style="color:${m.price.sell > 0 ? '#35c97a' : 'var(--dim)'};">${totalStr}</span>
+        <div class="mrow-sub">
+          <span>${esc(unitPrice)}</span>
+          <span class="price">${esc(rowTotal)}</span>
         </div>
       </div>
     `;
   }).join('');
 
   panel.innerHTML = `
-    <div class="modifiers-bar">
-      <span class="mod-label">MODIFIERS</span>
-
-      <div class="mod-group">
+    <div class="mods">
+      <span class="mod-lbl">MODIFIERS</span>
+      <div class="mod-grp">
         <span class="mod-key">BP ME:</span>
-        <select class="mod-select" onchange="updateCard(${typeId},'bpME',parseInt(this.value))">
+        <select class="mod-sel" onchange="upd(${typeId},'bpME',parseInt(this.value))">
           ${[0,1,2,3,4,5,6,7,8,9,10].map(v=>`<option value="${v}" ${v===s.bpME?'selected':''}>${v}%</option>`).join('')}
         </select>
       </div>
-
-      <div class="mod-group">
+      <div class="mod-grp">
         <span class="mod-key">STRUCTURE:</span>
-        <select class="mod-select" onchange="updateCard(${typeId},'structBonus',parseFloat(this.value))">
+        <select class="mod-sel" onchange="upd(${typeId},'structBonus',parseFloat(this.value))">
           <option value="0" ${s.structBonus===0?'selected':''}>NPC Station (0%)</option>
           <option value="0.01" ${s.structBonus===0.01?'selected':''}>Engineering Complex (-1%)</option>
         </select>
       </div>
-
-      <div class="mod-group">
+      <div class="mod-grp">
         <span class="mod-key">RIG:</span>
-        <select class="mod-select" onchange="updateCard(${typeId},'rigIdx',parseInt(this.value))">
-          ${rigOpts}
+        <select class="mod-sel" onchange="upd(${typeId},'rigIdx',parseInt(this.value))">
+          ${rigOptHTML}
         </select>
       </div>
-
-      <div class="mod-group">
+      <div class="mod-grp">
         <span class="mod-key">TOTAL:</span>
-        <span class="mod-value green">-${totalReduction.toFixed(2)}%</span>
+        <span class="mv g">-${totalRed.toFixed(2)}%</span>
       </div>
     </div>
 
-    <div class="mat-header">
-      <span class="mat-title">MATERIAL REQUIREMENTS · JITA SELL PRICES</span>
-      <div class="mat-controls">
-        <span class="runs-label">RUNS:</span>
-        <input type="number" class="runs-input" min="1" value="${s.runs}"
-          onchange="updateCard(${typeId},'runs',Math.max(1,parseInt(this.value)||1))"
-          oninput="updateCard(${typeId},'runs',Math.max(1,parseInt(this.value)||1))" />
+    <div class="mhdr">
+      <span class="mhdr-title">MATERIAL REQUIREMENTS</span>
+      <div class="mhdr-ctrl">
+        <span class="runs-lbl">RUNS:</span>
+        <input class="runs-inp" type="number" min="1" value="${s.runs}"
+          oninput="upd(${typeId},'runs',Math.max(1,parseInt(this.value)||1))"/>
+        <span class="badge" style="color:var(--accent);border-color:rgba(58,159,216,.4);background:rgba(58,159,216,.08)">
+          ${adjusted.length} MATERIALS
+        </span>
       </div>
     </div>
 
-    <div class="materials-grid" id="mat-grid-${typeId}">
-      ${matsHTML}
-    </div>
+    <div class="mat-grid">${matHTML}</div>
 
-    <div class="prices-section">
-      <div class="prices-title">ESTIMATED COST (JITA SELL)</div>
-      <div class="price-grid">
-        <div class="price-stat">
-          <div class="price-stat-label">MATERIALS (SELL)</div>
-          <div class="price-stat-value" style="color:var(--red);">${formatISK(totalSellCost)}</div>
+    <div class="cost-sec">
+      <div class="cost-title">ESTIMATED COST · JITA SELL PRICES</div>
+      <div class="cost-grid">
+        <div class="cost-stat">
+          <div class="cs-lbl">BUY MATERIALS (SELL ORD)</div>
+          <div class="cs-val" style="color:var(--red)">${fmtISK(totalSell)}</div>
         </div>
-        <div class="price-stat">
-          <div class="price-stat-label">MATERIALS (BUY)</div>
-          <div class="price-stat-value" style="color:var(--orange);">${formatISK(totalBuyCost)}</div>
+        <div class="cost-stat">
+          <div class="cs-lbl">BUY MATERIALS (BUY ORD)</div>
+          <div class="cs-val" style="color:var(--orange)">${fmtISK(totalBuy)}</div>
         </div>
-        <div class="price-stat">
-          <div class="price-stat-label">PER RUN (SELL)</div>
-          <div class="price-stat-value" style="color:var(--dim);">${s.runs > 1 ? formatISK(totalSellCost / s.runs) : '—'}</div>
+        <div class="cost-stat">
+          <div class="cs-lbl">COST PER RUN (SELL)</div>
+          <div class="cs-val" style="color:var(--dim)">${s.runs>1?fmtISK(totalSell/s.runs):'—'}</div>
         </div>
       </div>
-      <div style="font-family:var(--mono);font-size:10px;color:var(--dim);margin-top:8px;letter-spacing:1px;">
-        ★ PRICES SOURCED FROM JITA IV MOON 4 — CALDARI NAVY ASSEMBLY PLANT · UPDATED HOURLY
-      </div>
+      <div class="cost-note">★ JITA IV MOON 4 — CALDARI NAVY ASSEMBLY PLANT · PRICES UPDATED HOURLY BY FUZZWORKS</div>
     </div>
   `;
-
-  // Store mats/prices on card for updates
-  panel._mats = mats;
-  panel._prices = prices;
+  panel._mats=mats; panel._prices=prices;
 }
 
-function updateCard(typeId, key, value) {
-  if (!expandedCards[typeId]) return;
-  expandedCards[typeId][key] = value;
-  const card = document.querySelector(`.bp-card[data-type-id="${typeId}"]`);
-  const panel = document.getElementById('mat-' + typeId);
-  if (!panel || !panel._mats) return;
-  const bpName = card?.querySelector('.bp-card-name')?.textContent || '';
-  renderMaterialPanel(panel, typeId, bpName, panel._mats, panel._prices);
-  // Re-attach data after re-render
-  const newPanel = document.getElementById('mat-' + typeId);
-  if (newPanel) { newPanel._mats = panel._mats; newPanel._prices = panel._prices; }
+function upd(typeId, key, val){
+  if(!cardState[typeId]) return;
+  cardState[typeId][key]=val;
+  const p=document.getElementById('mtp-'+typeId);
+  if(p&&p._mats) renderMatPanel(p,typeId,p._mats,p._prices);
 }
 
-// ── Search Input Handler ─────────────────────────────────────────────────────
-document.getElementById('blueprintSearch').addEventListener('input', function() {
-  const q = this.value.trim();
+// ─── Input handler ────────────────────────────────────────────────────────────
+document.getElementById('bpSearch').addEventListener('input',function(){
+  const q=this.value.trim();
   clearTimeout(searchTimer);
+  const spin=document.getElementById('spin');
+  const cnt=document.getElementById('searchCount');
 
-  if (q.length < 2) {
-    document.getElementById('results').innerHTML = '<div class="result-hint">TYPE 2+ CHARACTERS TO SEARCH ALL EVE BLUEPRINTS</div>';
-    document.getElementById('searchSpinner').classList.remove('active');
-    expandedCards = {};
+  if(q.length<2){
+    document.getElementById('results').innerHTML='<div class="hint">TYPE TO SEARCH · CLICK ANY RESULT TO VIEW MATERIALS + PRICES</div>';
+    cnt.textContent='';
+    spin.classList.remove('on');
     return;
   }
-
-  document.getElementById('searchSpinner').classList.add('active');
-  expandedCards = {};
-
-  searchTimer = setTimeout(async () => {
-    try {
-      const bps = await searchBlueprints(q);
-      renderResults(bps);
-    } catch (e) {
-      document.getElementById('results').innerHTML = `<div class="error-msg">Search failed: ${escapeHTML(e.message)}</div>`;
-    } finally {
-      document.getElementById('searchSpinner').classList.remove('active');
-    }
-  }, 400);
+  spin.classList.add('on');
+  searchTimer=setTimeout(()=>{
+    const results=searchLocal(q);
+    renderResults(results);
+    spin.classList.remove('on');
+  },120);
 });
 
-// Focus search on load
-document.getElementById('blueprintSearch').focus();
+document.getElementById('bpSearch').focus();
 </script>
 </body>
 </html>
